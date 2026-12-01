@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Documento de Entrega AA01 - Erika Aguirre</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #2d2420; background-color: #fcf9f6; padding: 40px; margin: 0; }
+    .container { max-width: 900px; margin: auto; background: #ffffff; padding: 40px; border-radius: 12px; border: 1px solid #ebdcd0; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    h1 { color: #2b1d16; border-bottom: 3px solid #8c5b3e; padding-bottom: 12px; font-size: 24px; text-transform: uppercase; }
+    h2 { color: #5c3d2e; border-bottom: 1px solid #ebdcd0; padding-bottom: 8px; margin-top: 30px; font-size: 18px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; margin-bottom: 25px; font-size: 14px; }
+    th, td { border: 1px solid #dcd1c7; padding: 10px 14px; text-align: left; }
+    th { background: #2b1d16; color: #ffffff; }
+    tr:nth-child(even) { background: #faf5f0; }
+    .conforme { color: #1b5e20; font-weight: bold; }
+    .footer { text-align: center; margin-top: 40px; font-size: 0.85em; color: #6e5c53; border-top: 1px solid #ebdcd0; padding-top: 20px; }
+    .btn-print { background: #5c3d2e; color: #fff; border: none; padding: 10px 22px; font-size: 15px; border-radius: 6px; cursor: pointer; margin-bottom: 25px; font-weight: bold; }
+    .btn-print:hover { background: #2b1d16; }
+    @media print { .btn-print { display: none; } body { padding: 0; background: #fff; } .container { border: none; box-shadow: none; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="container">
+    <button class="btn-print" onclick="window.print()">Imprimir / Guardar como PDF</button>
+
+    <h1>DOCUMENTO DE ENTREGA Y SUSTENTACIÓN DE PROYECTO</h1>
+    <p><strong>INSTITUTO SUPERIOR TECNOLÓGICO CORDILLERA</strong><br>
+    <strong>Carrera:</strong> Desarrollo de Software &bull; <strong>Materia:</strong> Programación Web I - Presencial<br>
+    <strong>Nivel / Paralelo:</strong> 3BM &bull; <strong>Actividad:</strong> AA01 - Módulo Integral de Autenticación y Seguridad<br>
+    <strong>Estudiante:</strong> Erika Aguirre</p>
+
+    <h2>1. Resumen Ejecutivo del Caso de Estudio</h2>
+    <p>El proyecto implementa un módulo integral de identidad, autenticación y seguridad web para el caso de estudio de un Sistema de Mantenimiento Automotriz (Taller Mecánico), estructurado en una arquitectura de tres capas lógicas (Presentación, Negocio y Datos) con persistencia en Microsoft SQL Server mediante ASP.NET Core Identity y Entity Framework Core.</p>
+    <ul>
+        <li><strong>Presentación:</strong> Vistas Razor con diseño formal corporativo en tonos café, negro y blanco, validaciones del lado del servidor y del cliente.</li>
+        <li><strong>Negocio:</strong> Servicios desacoplados mediante interfaces (<code>IUsuarioServicio</code>, <code>IEmailService</code>) para validaciones de reglas, control de acceso y despacho de correos reales.</li>
+        <li><strong>Datos:</strong> <code>ApplicationDbContext</code>, configuración de modelos y persistencia en SQL Server.</li>
+        <li><strong>Seguridad:</strong> Cifrado de contraseñas mediante PBKDF2 con sal, cookies seguras (HttpOnly, SameSite), protección contra ataques CSRF y bloqueo automático temporal ante intentos fallidos.</li>
+    </ul>
+
+    <h2>2. Instrucciones de Ejecución Paso a Paso</h2>
+    <ol>
+        <li><strong>Base de datos:</strong> Abrir SQL Server Management Studio (SSMS) y ejecutar el archivo <code>script_base_datos.sql</code> para crear la base de datos <code>MantenimientoAutenticacionDB</code>, roles y usuarios predeterminados.</li>
+        <li><strong>Configuración:</strong> Verificar en <code>appsettings.json</code> la cadena de conexión local hacia la instancia de SQL Server.</li>
+        <li><strong>Compilación y arranque:</strong> Abrir la consola en la carpeta del proyecto y ejecutar:
+            <br><code>dotnet restore</code>
+            <br><code>dotnet run --launch-profile http</code>
+        </li>
+        <li><strong>Navegación:</strong> Abrir el navegador en <code>http://localhost:5000</code>.</li>
+    </ol>
+
+    <h2>3. Cuentas de Prueba Pre-cargadas</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Rol</th>
+                <th>Correo Electrónico</th>
+                <th>Contraseña</th>
+                <th>Alcance de Permisos</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Administrador</strong></td>
+                <td>admin@tallerauto.com</td>
+                <td>Admin123*!</td>
+                <td>Gestión integral de usuarios, asignación de roles y control de estado de cuentas.</td>
+            </tr>
+            <tr>
+                <td><strong>Cliente</strong></td>
+                <td>cliente1@tallerauto.com</td>
+                <td>Cliente123*!</td>
+                <td>Acceso al perfil individual, consulta de datos propios y cambio de contraseña.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>4. Matriz de Casos de Prueba Verificados (Rúbrica AA01)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>N.º</th>
+                <th>Caso de Prueba</th>
+                <th>Resultado Obtenido</th>
+                <th>Conformidad</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>1</td><td>Registrar Cliente válido</td><td>Usuario creado en SQL Server con rol Cliente.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>2</td><td>Correo duplicado o clave inválida</td><td>Registro rechazado con mensaje de validación visible.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>3</td><td>Login válido y Logout</td><td>Cookie segura emitida; al cerrar sesión se revoca el acceso.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>4</td><td>Intentos fallidos repetidos</td><td>Bloqueo temporal de cuenta tras 4 intentos durante 5 minutos.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>5</td><td>Recuperación por correo real</td><td>Llega mensaje al buzón real con enlace y token temporal.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>6</td><td>Restablecer con token válido</td><td>Permite definir nueva contraseña e iniciar sesión exitosamente.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>7</td><td>Token inválido, vencido o reutilizado</td><td>Operación denegada de forma segura por el servidor.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>8</td><td>Cliente entra a /Admin/Usuarios</td><td>Acceso denegado (HTTP 403) emitido desde el servidor.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>9</td><td>Administrador modifica rol o estado</td><td>Permisos y estados actualizados y aplicados en base de datos.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>10</td><td>Cliente intenta autoasignarse Admin</td><td>Operación rechazada por la capa de negocio.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>11</td><td>Cambio con contraseña actual errónea</td><td>Operación rechazada sin modificar la clave previa.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>12</td><td>Persistencia entre pestañas</td><td>Conserva autenticación en el mismo perfil de navegador.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>13</td><td>Aislamiento en modo incógnito</td><td>No hereda cookies; solicita autenticación independiente.</td><td class="conforme">Conforme</td></tr>
+            <tr><td>14</td><td>Probar Recordarme y cerrar sesión</td><td>Cookie persistente respeta caducidad; logout invalida acceso.</td><td class="conforme">Conforme</td></tr>
+        </tbody>
+    </table>
+
+    <h2>5. Declaración de Uso de Inteligencia Artificial (Entregable PDF de IA)</h2>
+    <p><strong>Herramienta:</strong> Asistente IA Antigravity (Gemini).<br>
+    <strong>Finalidad:</strong> Soporte en el diseño formal de la interfaz (paleta café, negro y blanco con Bootstrap Icons), estructuración técnica de la arquitectura en tres capas, validaciones de seguridad y consolidación de la documentación de sustentación.<br>
+    <strong>Verificación:</strong> El código fuente, modelos, controladores y persistencia fueron verificados de forma analítica por la estudiante Erika Aguirre para garantizar el cumplimiento de los requerimientos académicos.</p>
+
+    <div class="footer">
+        Sistema Web de Mantenimiento Automotriz &bull; Instituto Superior Tecnológico Cordillera (AA01) &bull; <strong>Erika Aguirre (3BM)</strong>
+    </div>
+</div>
+</body>
+</html>

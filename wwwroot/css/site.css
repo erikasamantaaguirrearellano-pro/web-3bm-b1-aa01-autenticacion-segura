@@ -1,0 +1,183 @@
+:root {
+    --taller-oscuro: #2b1d16;
+    --taller-cafe: #4a2e1f;
+    --taller-medio: #5c3d2e;
+    --taller-acento: #8c5b3e;
+    --taller-crema: #faf5f0;
+    --taller-borde: #e5d8ce;
+    --taller-texto: #2b1d16;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--taller-crema);
+    color: var(--taller-texto);
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+.navbar-taller {
+    background: linear-gradient(135deg, var(--taller-oscuro), var(--taller-medio));
+    box-shadow: 0 2px 10px rgba(43, 29, 22, 0.25);
+}
+
+    .navbar-taller .navbar-brand,
+    .navbar-taller .nav-link {
+        color: #ffffff;
+        transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+        .navbar-taller .nav-link:hover,
+        .navbar-taller .nav-link:focus {
+            color: #f3dfd0;
+        }
+
+.badge-seguridad {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+.card-taller {
+    background-color: #ffffff;
+    border: 1px solid var(--taller-borde);
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(43, 29, 22, 0.08);
+}
+
+.btn-taller {
+    background-color: var(--taller-cafe);
+    border-color: var(--taller-cafe);
+    color: #ffffff;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+    .btn-taller:hover,
+    .btn-taller:focus {
+        background-color: var(--taller-medio);
+        border-color: var(--taller-medio);
+        color: #ffffff;
+    }
+
+.clave-oculta {
+    -webkit-text-security: disc;
+    text-security: disc;
+}
+
+.footer-taller {
+    flex-shrink: 0;
+    background: linear-gradient(135deg, var(--taller-oscuro), #3b261c);
+    color: #f5ebe2;
+    border-top: 3px solid var(--taller-acento);
+    padding: 14px 0;
+    font-size: 0.85rem;
+}
+
+    .footer-taller .footer-sub {
+        color: #d8c3b4;
+        font-size: 0.78rem;
+    }
+
+.custom-card {
+    background-color: #ffffff;
+    border: 1px solid var(--taller-borde);
+    border-radius: 14px;
+    box-shadow: 0 8px 22px rgba(43, 29, 22, 0.08);
+    overflow: hidden;
+}
+
+.custom-card-header {
+    padding: 1.35rem 1.75rem;
+    border-bottom: 1px solid var(--taller-borde);
+    background: linear-gradient(135deg, var(--taller-oscuro), var(--taller-medio));
+    color: #ffffff;
+}
+
+.custom-card-body {
+    padding: 2rem;
+    background-color: #ffffff;
+}
+
+.btn-corporate {
+    background: linear-gradient(135deg, var(--taller-cafe), var(--taller-acento));
+    color: #ffffff;
+    border: none;
+    font-weight: 700;
+    border-radius: 10px;
+    padding: 0.65rem 1.35rem;
+    transition: all 0.2s ease;
+}
+
+    .btn-corporate:hover,
+    .btn-corporate:focus {
+        background: linear-gradient(135deg, var(--taller-oscuro), var(--taller-medio));
+        color: #ffffff;
+    }
+
+.btn-outline-corporate {
+    border: 2px solid var(--taller-medio);
+    color: var(--taller-medio);
+    background: transparent;
+    font-weight: 700;
+    border-radius: 10px;
+    padding: 0.6rem 1.3rem;
+    transition: all 0.2s ease;
+}
+
+    .btn-outline-corporate:hover,
+    .btn-outline-corporate:focus {
+        background: var(--taller-medio);
+        color: #ffffff;
+    }
+
+.badge-cafe {
+    background-color: #faf5f0;
+    color: var(--taller-oscuro);
+    border: 1px solid var(--taller-borde);
+    font-weight: 600;
+    padding: 0.45rem 0.9rem;
+    border-radius: 50rem;
+}
+
+.table-cafe {
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-bottom: 0;
+}
+
+    .table-cafe thead th {
+        background-color: #ffffff;
+        color: var(--taller-texto);
+        font-weight: 700;
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid var(--taller-borde);
+        white-space: nowrap;
+    }
+
+    .table-cafe tbody td {
+        padding: 0.9rem 1rem;
+        background-color: #ffffff;
+        border-bottom: 1px solid #f4ece4;
+    }
+
+    .table-cafe tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .table-cafe tbody tr:hover td {
+        background-color: var(--taller-crema);
+    }

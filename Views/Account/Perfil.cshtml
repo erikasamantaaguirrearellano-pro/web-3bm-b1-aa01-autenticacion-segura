@@ -1,0 +1,189 @@
+@{
+    ViewData["Title"] = "Mi Perfil";
+    var nombreCompleto = ViewBag.NombreCompleto as string ?? "";
+    var email = ViewBag.Email as string ?? "";
+    var rol = ViewBag.Rol as string ?? "Cliente";
+    var fechaRegistro = ViewBag.FechaRegistro as string ?? "";
+    var estado = ViewBag.Estado as string ?? "Activo";
+    var claveActualPrellenada = ViewBag.ClaveActualPrellenada as string ?? "";
+    var mensajePerfil = ViewBag.MensajePerfil as string;
+    var errorPerfil = ViewBag.ErrorPerfil as string;
+}
+
+<div class="container py-5">
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1" style="color: #2b1d16;">
+            <i class="bi bi-person-circle me-2"></i>Panel de Usuario
+        </h2>
+        <p class="text-muted small mb-0">Consulte o actualice sus datos personales y cambie su contraseña</p>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(mensajePerfil))
+    {
+        <div class="alert alert-success alert-dismissible fade show py-2 px-3 mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @mensajePerfil
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(errorPerfil))
+    {
+        <div class="alert alert-danger alert-dismissible fade show py-2 px-3 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @errorPerfil
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Datos propios del usuario -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden h-100">
+                <div class="card-header text-white d-flex justify-content-between align-items-center py-3 px-4"
+                     style="background: linear-gradient(135deg, #2b1d16, #5c3d2e);">
+                    <div class="fw-bold">
+                        <i class="bi bi-person-vcard me-2"></i>Mis Datos Personales
+                    </div>
+                    <span class="badge bg-light text-dark fw-semibold">@rol</span>
+                </div>
+
+                <div class="card-body p-4 bg-white">
+                    <div class="d-flex justify-content-between small mb-3 pb-2 border-bottom">
+                        <div>
+                            <span class="text-muted">Estado:</span>
+                            <strong class="@(estado == "Activo" ? "text-success" : "text-danger")">@estado</strong>
+                        </div>
+                        <div class="text-muted">
+                            Registro: @fechaRegistro
+                        </div>
+                    </div>
+
+                    <form asp-controller="Account" asp-action="Perfil" method="post" autocomplete="off">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label for="nombreCompleto" class="form-label fw-semibold small">Nombre completo:</label>
+                            <input type="text" id="nombreCompleto" name="nombreCompleto" value="@nombreCompleto"
+                                   class="form-control" autocomplete="off" data-lpignore="true" required />
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="email" class="form-label fw-semibold small">Correo electrónico:</label>
+                            <input type="text" id="email" name="email" value="@email"
+                                   class="form-control" autocomplete="off" data-lpignore="true" spellcheck="false" required />
+                        </div>
+
+                        <button type="submit" class="btn btn-taller w-100 fw-semibold py-2">
+                            <i class="bi bi-save me-1"></i> Guardar Mis Datos
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cambiar contraseña del usuario -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden h-100">
+                <div class="card-header text-white py-3 px-4"
+                     style="background: linear-gradient(135deg, #2b1d16, #5c3d2e);">
+                    <div class="fw-bold">
+                        <i class="bi bi-key me-2"></i>Cambiar Contraseña
+                    </div>
+                </div>
+
+                <div class="card-body p-4 bg-white">
+                    <form id="formRenovarPassword" asp-controller="Account" asp-action="RenovarPassword" method="post"
+                          autocomplete="off" onsubmit="prepararEnvioRenovar()">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="renPasswordActualReal" name="passwordActual" value="" />
+                        <input type="hidden" id="renNuevaPasswordReal" name="nuevaPassword" value="" />
+                        <input type="hidden" id="renConfirmarPasswordReal" name="confirmarPassword" value="" />
+
+                        <div class="mb-3">
+                            <label for="renClaveActualVisible" class="form-label fw-semibold small">Contraseña actual:</label>
+                            <div class="input-group">
+                                <input type="text" id="renClaveActualVisible" value="@claveActualPrellenada"
+                                       class="form-control clave-oculta" placeholder="Escriba su contraseña actual"
+                                       autocomplete="off" data-lpignore="true" spellcheck="false"
+                                       readonly onfocus="desbloquearCampoPerfil(this)" onclick="desbloquearCampoPerfil(this)" required />
+                                <button type="button" class="btn btn-outline-secondary"
+                                        onclick="alternarClavePerfil('renClaveActualVisible', 'ojoActual')" title="Mostrar u ocultar">
+                                    <i class="bi bi-eye" id="ojoActual"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="renNuevaClaveVisible" class="form-label fw-semibold small">Nueva contraseña:</label>
+                            <div class="input-group">
+                                <input type="text" id="renNuevaClaveVisible" value=""
+                                       class="form-control clave-oculta" placeholder="Escriba su nueva contraseña"
+                                       autocomplete="off" data-lpignore="true" spellcheck="false"
+                                       readonly onfocus="desbloquearCampoPerfil(this)" onclick="desbloquearCampoPerfil(this)" required />
+                                <button type="button" class="btn btn-outline-secondary"
+                                        onclick="alternarClavePerfil('renNuevaClaveVisible', 'ojoNueva')" title="Mostrar u ocultar">
+                                    <i class="bi bi-eye" id="ojoNueva"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="renConfirmarClaveVisible" class="form-label fw-semibold small">Confirmar nueva contraseña:</label>
+                            <div class="input-group">
+                                <input type="text" id="renConfirmarClaveVisible" value=""
+                                       class="form-control clave-oculta" placeholder="Repita su nueva contraseña"
+                                       autocomplete="off" data-lpignore="true" spellcheck="false"
+                                       readonly onfocus="desbloquearCampoPerfil(this)" onclick="desbloquearCampoPerfil(this)" required />
+                                <button type="button" class="btn btn-outline-secondary"
+                                        onclick="alternarClavePerfil('renConfirmarClaveVisible', 'ojoConfirmar')" title="Mostrar u ocultar">
+                                    <i class="bi bi-eye" id="ojoConfirmar"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-taller w-100 fw-semibold py-2">
+                            <i class="bi bi-arrow-repeat me-1"></i> Actualizar Contraseña
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function desbloquearCampoPerfil(input) {
+            if (input.hasAttribute("readonly")) {
+                input.removeAttribute("readonly");
+            }
+        }
+
+        function alternarClavePerfil(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            desbloquearCampoPerfil(input);
+            if (input.classList.contains("clave-oculta")) {
+                input.classList.remove("clave-oculta");
+                icon.classList.remove("bi-eye");
+                icon.classList.add("bi-eye-slash");
+            } else {
+                input.classList.add("clave-oculta");
+                icon.classList.remove("bi-eye-slash");
+                icon.classList.add("bi-eye");
+            }
+        }
+
+        function prepararEnvioRenovar() {
+            document.getElementById("renPasswordActualReal").value = document.getElementById("renClaveActualVisible").value;
+            document.getElementById("renNuevaPasswordReal").value = document.getElementById("renNuevaClaveVisible").value;
+            document.getElementById("renConfirmarPasswordReal").value = document.getElementById("renConfirmarClaveVisible").value;
+        }
+
+        window.addEventListener("DOMContentLoaded", function () {
+            const nueva = document.getElementById("renNuevaClaveVisible");
+            const confirmar = document.getElementById("renConfirmarClaveVisible");
+            if (nueva) nueva.value = "";
+            if (confirmar) confirmar.value = "";
+        });
+    </script>
+}

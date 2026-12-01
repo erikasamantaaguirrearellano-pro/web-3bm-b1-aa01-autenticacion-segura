@@ -1,0 +1,118 @@
+@model List<AutenticacionSegura.Models.ViewModels.UsuarioAdminViewModel>
+@{
+    ViewData["Title"] = "Gestión de Usuarios";
+    var mensajeAdmin = ViewBag.MensajeAdmin as string;
+    var errorAdmin = ViewBag.ErrorAdmin as string;
+}
+
+<div class="container py-4">
+    @if (!string.IsNullOrWhiteSpace(mensajeAdmin))
+    {
+        <div class="alert alert-success alert-dismissible fade show py-2 px-3 mb-4 d-flex align-items-center" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span>@mensajeAdmin</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(errorAdmin))
+    {
+        <div class="alert alert-danger alert-dismissible fade show py-2 px-3 mb-4 d-flex align-items-center" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span>@errorAdmin</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: #2b1d16;">
+                <i class="bi bi-people-fill me-2"></i>Administración de Usuarios y Roles
+            </h2>
+            <p class="text-secondary small mb-0">Control centralizado de permisos, activación de cuentas y asignación de roles</p>
+        </div>
+        <div class="badge-cafe px-3 py-2">
+            <span>Total Usuarios: <strong>@Model.Count</strong></span>
+        </div>
+    </div>
+
+    <div class="card custom-card border-0 shadow">
+        <div class="table-responsive">
+            <table class="table table-cafe table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Nombre Completo</th>
+                        <th>Correo Electrónico</th>
+                        <th>Rol Asignado</th>
+                        <th>Estado</th>
+                        <th>Fecha Registro</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-secondary py-4">
+                                No hay usuarios registrados en el sistema.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var user in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold">@user.NombreCompleto</td>
+                                <td>@user.Email</td>
+                                <td>
+                                    @if (user.Rol == "Administrador")
+                                    {
+                                        <span class="badge bg-dark text-warning border px-2 py-1">Administrador</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark border px-2 py-1">Cliente</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (user.EstaActivo)
+                                    {
+                                        <span class="badge bg-success px-2 py-1">Activo</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger px-2 py-1">Inactivo</span>
+                                    }
+                                </td>
+                                <td class="text-secondary small">@user.FechaRegistro.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>
+                                    <div class="d-flex gap-2 flex-nowrap">
+                                        <!-- Cambiar Rol -->
+                                        <form asp-controller="Admin" asp-action="CambiarRol" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <input type="hidden" name="nuevoRol" value="@(user.Rol == "Administrador" ? "Cliente" : "Administrador")" />
+                                            <button type="submit" class="btn btn-sm btn-outline-dark fw-semibold text-nowrap">
+                                                Cambiar a @(user.Rol == "Administrador" ? "Cliente" : "Admin")
+                                            </button>
+                                        </form>
+
+                                        <!-- Deshabilitar / Habilitar -->
+                                        <form asp-controller="Admin" asp-action="AlternarEstado" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <button type="submit" class="btn btn-sm @(user.EstaActivo ? "btn-outline-danger" : "btn-outline-success") fw-semibold text-nowrap">
+                                                @(user.EstaActivo ? "Deshabilitar" : "Habilitar")
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
