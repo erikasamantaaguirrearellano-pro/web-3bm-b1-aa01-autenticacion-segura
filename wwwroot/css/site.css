@@ -1,21 +1,22 @@
 :root {
-    --taller-oscuro: #2b1d16;
-    --taller-cafe: #4a2e1f;
-    --taller-medio: #5c3d2e;
-    --taller-acento: #8c5b3e;
-    --taller-crema: #faf5f0;
-    --taller-borde: #e5d8ce;
-    --taller-texto: #2b1d16;
+    --cafe-oscuro: #3d281e;
+    --cafe-medio: #5a3c2d;
+    --cafe-hover: #4a3124;
+    --cafe-acento: #8c5b3e;
+    --crema-fondo: #f5efe8;
+    --crema-tarjeta: #ffffff;
+    --crema-boton: #faf5f0;
+    --borde-calido: #e3d5c8;
+    --texto-principal: #2b1d16;
+    --texto-secundario: #6e584b;
 }
 
-html,
-body {
+html, body {
     height: 100%;
     margin: 0;
-    padding: 0;
-    background-color: var(--taller-crema);
-    color: var(--taller-texto);
-    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background-color: var(--crema-fondo);
+    color: var(--texto-principal);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
 body {
@@ -24,160 +25,155 @@ body {
     min-height: 100vh;
 }
 
-main {
-    flex: 1 0 auto;
-}
-
+/* Barra de navegación superior */
 .navbar-taller {
-    background: linear-gradient(135deg, var(--taller-oscuro), var(--taller-medio));
-    box-shadow: 0 2px 10px rgba(43, 29, 22, 0.25);
+    background-color: var(--cafe-oscuro);
+    padding: 0.7rem 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
-    .navbar-taller .navbar-brand,
-    .navbar-taller .nav-link {
+    .navbar-taller .navbar-brand {
         color: #ffffff;
-        transition: opacity 0.2s ease, color 0.2s ease;
+        font-weight: 700;
+        font-size: 1.05rem;
+        letter-spacing: 0.2px;
     }
 
-        .navbar-taller .nav-link:hover,
-        .navbar-taller .nav-link:focus {
-            color: #f3dfd0;
+    .navbar-taller .nav-link {
+        color: #f3e9e0;
+        font-size: 0.92rem;
+        font-weight: 500;
+    }
+
+        .navbar-taller .nav-link:hover {
+            color: #ffffff;
         }
 
-.badge-seguridad {
-    background-color: rgba(255, 255, 255, 0.16);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.28);
+/* Botones institucionales */
+.btn-taller-primario {
+    background-color: var(--cafe-medio);
+    color: #ffffff !important;
+    border: 1px solid var(--cafe-medio);
+    border-radius: 8px;
     font-weight: 600;
-    letter-spacing: 0.3px;
+    padding: 0.45rem 1.1rem;
+    transition: all 0.2s ease;
+}
+
+    .btn-taller-primario:hover {
+        background-color: var(--cafe-oscuro);
+        border-color: var(--cafe-oscuro);
+    }
+
+.btn-taller-claro {
+    background-color: var(--crema-boton);
+    color: var(--cafe-oscuro) !important;
+    border: 1px solid var(--borde-calido);
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    padding: 0.38rem 0.9rem;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+    .btn-taller-claro:hover {
+        background-color: #efe3d6;
+        border-color: #d4c0ae;
+    }
+
+/* Contenedor principal y tarjetas */
+.main-wrapper {
+    flex: 1 0 auto;
+    padding: 2rem 0 2.5rem;
+}
+
+.badge-modulo {
+    background-color: #ffffff;
+    color: var(--cafe-medio);
+    border: 1px solid var(--borde-calido);
+    border-radius: 50px;
+    padding: 0.4rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.hero-titulo {
+    color: var(--cafe-oscuro);
+    font-weight: 800;
+    font-size: 2.25rem;
+    letter-spacing: -0.4px;
+}
+
+.hero-subtitulo {
+    color: var(--texto-secundario);
+    max-width: 680px;
+    margin: 0 auto;
+    font-size: 0.98rem;
+    line-height: 1.6;
 }
 
 .card-taller {
-    background-color: #ffffff;
-    border: 1px solid var(--taller-borde);
-    border-radius: 12px;
-    box-shadow: 0 6px 20px rgba(43, 29, 22, 0.08);
-}
-
-.btn-taller {
-    background-color: var(--taller-cafe);
-    border-color: var(--taller-cafe);
-    color: #ffffff;
-    transition: background-color 0.2s ease, transform 0.15s ease;
-}
-
-    .btn-taller:hover,
-    .btn-taller:focus {
-        background-color: var(--taller-medio);
-        border-color: var(--taller-medio);
-        color: #ffffff;
-    }
-
-.clave-oculta {
-    -webkit-text-security: disc;
-    text-security: disc;
-}
-
-.footer-taller {
-    flex-shrink: 0;
-    background: linear-gradient(135deg, var(--taller-oscuro), #3b261c);
-    color: #f5ebe2;
-    border-top: 3px solid var(--taller-acento);
-    padding: 14px 0;
-    font-size: 0.85rem;
-}
-
-    .footer-taller .footer-sub {
-        color: #d8c3b4;
-        font-size: 0.78rem;
-    }
-
-.custom-card {
-    background-color: #ffffff;
-    border: 1px solid var(--taller-borde);
+    background-color: var(--crema-tarjeta);
+    border: 1px solid var(--borde-calido);
     border-radius: 14px;
-    box-shadow: 0 8px 22px rgba(43, 29, 22, 0.08);
-    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(61, 40, 30, 0.06);
 }
 
-.custom-card-header {
-    padding: 1.35rem 1.75rem;
-    border-bottom: 1px solid var(--taller-borde);
-    background: linear-gradient(135deg, var(--taller-oscuro), var(--taller-medio));
+.card-taller-header {
+    background-color: var(--cafe-oscuro);
     color: #ffffff;
+    border-radius: 13px 13px 0 0;
+    padding: 1.4rem 1.5rem;
 }
 
-.custom-card-body {
-    padding: 2rem;
-    background-color: #ffffff;
+/* Tablas del panel de administración */
+.tabla-taller thead th {
+    background-color: var(--crema-boton);
+    color: var(--cafe-oscuro);
+    border-bottom: 2px solid var(--borde-calido);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    padding: 0.85rem;
 }
 
-.btn-corporate {
-    background: linear-gradient(135deg, var(--taller-cafe), var(--taller-acento));
+.tabla-taller tbody td {
+    padding: 0.85rem;
+    border-bottom: 1px solid #f0e6dc;
+    vertical-align: middle;
+    font-size: 0.93rem;
+}
+
+.badge-rol-admin {
+    background-color: var(--cafe-oscuro);
     color: #ffffff;
-    border: none;
-    font-weight: 700;
-    border-radius: 10px;
-    padding: 0.65rem 1.35rem;
-    transition: all 0.2s ease;
-}
-
-    .btn-corporate:hover,
-    .btn-corporate:focus {
-        background: linear-gradient(135deg, var(--taller-oscuro), var(--taller-medio));
-        color: #ffffff;
-    }
-
-.btn-outline-corporate {
-    border: 2px solid var(--taller-medio);
-    color: var(--taller-medio);
-    background: transparent;
-    font-weight: 700;
-    border-radius: 10px;
-    padding: 0.6rem 1.3rem;
-    transition: all 0.2s ease;
-}
-
-    .btn-outline-corporate:hover,
-    .btn-outline-corporate:focus {
-        background: var(--taller-medio);
-        color: #ffffff;
-    }
-
-.badge-cafe {
-    background-color: #faf5f0;
-    color: var(--taller-oscuro);
-    border: 1px solid var(--taller-borde);
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
     font-weight: 600;
-    padding: 0.45rem 0.9rem;
-    border-radius: 50rem;
 }
 
-.table-cafe {
-    border-collapse: separate;
-    border-spacing: 0;
-    margin-bottom: 0;
+.badge-rol-cliente {
+    background-color: var(--crema-boton);
+    color: var(--cafe-medio);
+    border: 1px solid var(--borde-calido);
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
 }
 
-    .table-cafe thead th {
-        background-color: #ffffff;
-        color: var(--taller-texto);
-        font-weight: 700;
-        padding: 0.9rem 1rem;
-        border-bottom: 1px solid var(--taller-borde);
-        white-space: nowrap;
-    }
-
-    .table-cafe tbody td {
-        padding: 0.9rem 1rem;
-        background-color: #ffffff;
-        border-bottom: 1px solid #f4ece4;
-    }
-
-    .table-cafe tbody tr:last-child td {
-        border-bottom: none;
-    }
-
-    .table-cafe tbody tr:hover td {
-        background-color: var(--taller-crema);
-    }
+/* Pie de página */
+.footer-taller {
+    background-color: var(--cafe-oscuro);
+    color: #e8ddd3;
+    padding: 1rem 0;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+}

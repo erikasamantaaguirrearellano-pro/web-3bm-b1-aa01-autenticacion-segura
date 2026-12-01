@@ -2,83 +2,77 @@
     ViewData["Title"] = "Registro de Usuario";
 }
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-5 col-lg-4">
-            <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
-                <div class="card-header text-white text-center py-4" style="background: linear-gradient(135deg, #2b1d16, #5c3d2e);">
-                    <div class="mb-2">
-                        <i class="bi bi-person-plus-fill fs-1"></i>
-                    </div>
-                    <h4 class="mb-1 fw-bold">Registro de Cuenta</h4>
-                    <small style="color: #ebdcd0;">Cree su cuenta de cliente en el sistema</small>
+<div class="row justify-content-center py-3">
+    <div class="col-md-6 col-lg-5" style="max-width: 460px;">
+        <div class="card-taller overflow-hidden">
+            <div class="card-taller-header text-center">
+                <div class="mb-2" style="font-size: 2rem;">
+                    <i class="bi bi-person-plus-fill"></i>
                 </div>
+                <h4 class="fw-bold mb-1">Crear Cuenta Nueva</h4>
+                <p class="small mb-0" style="opacity: 0.85;">Complete sus datos para registrarse</p>
+            </div>
 
-                <div class="card-body p-4 bg-white">
-                    @if (!ViewData.ModelState.IsValid)
-                    {
-                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
-                    }
+            <div class="p-4">
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger small mb-3">
+                        @Html.ValidationSummary(false, "", new { @class = "mb-0 ps-3" })
+                    </div>
+                }
 
-                    <form id="formRegistro" asp-controller="Account" asp-action="Registro" method="post" autocomplete="off" onsubmit="prepararEnvioRegistro()">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" id="regPasswordReal" name="password" value="" />
-                        <input type="hidden" id="regConfirmarReal" name="confirmarPassword" value="" />
+                <form asp-controller="Account" asp-action="Registro" method="post" autocomplete="off">
+                    @Html.AntiForgeryToken()
 
-                        <div class="mb-3">
-                            <label for="nombreCompleto" class="form-label fw-semibold small">Nombre Completo:</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
-                                <input type="text" id="nombreCompleto" name="nombreCompleto" class="form-control"
-                                       placeholder="Ej. Erika Aguirre" autocomplete="off" data-lpignore="true" required />
-                            </div>
+                    <div class="mb-3">
+                        <label for="nombreCompleto" class="form-label fw-semibold small">Nombre Completo:</label>
+                        <input type="text" class="form-control" id="nombreCompleto" name="nombreCompleto"
+                               value="" placeholder="Escriba su nombre y apellido" autocomplete="off" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label fw-semibold small">Correo Electrónico:</label>
+                        <input type="email" class="form-control" id="email" name="email"
+                               value="" placeholder="ejemplo@correo.com" autocomplete="new-password" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label fw-semibold small">Contraseña:</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="password" name="password"
+                                   value="" placeholder="Mínimo 6 caracteres" autocomplete="new-password" required />
+                            <button class="btn toggle-pwd" type="button" data-target="password"
+                                    style="background-color: #faf5f0; border: 1px solid #ced4da; color: #5a3c2d;">
+                                <i class="bi bi-eye"></i>
+                            </button>
                         </div>
+                    </div>
 
-                        <div class="mb-3">
-                            <label for="email" class="form-label fw-semibold small">Correo Electrónico:</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
-                                <input type="text" id="email" name="email" class="form-control"
-                                       placeholder="Escriba su correo" autocomplete="off" data-lpignore="true" spellcheck="false" required />
-                            </div>
+                    <div class="mb-4">
+                        <label for="confirmarPassword" class="form-label fw-semibold small">Confirmar Contraseña:</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="confirmarPassword" name="confirmarPassword"
+                                   value="" placeholder="Repita su contraseña" autocomplete="new-password" required />
+                            <button class="btn toggle-pwd" type="button" data-target="confirmarPassword"
+                                    style="background-color: #faf5f0; border: 1px solid #ced4da; color: #5a3c2d;">
+                                <i class="bi bi-eye"></i>
+                            </button>
                         </div>
+                    </div>
 
-                        <div class="mb-3">
-                            <label for="regClaveVisible" class="form-label fw-semibold small">Contraseña:</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
-                                <input type="text" id="regClaveVisible" class="form-control clave-oculta"
-                                       placeholder="Mínimo 6 caracteres" autocomplete="off" data-lpignore="true" required />
-                                <button type="button" class="btn btn-outline-secondary" onclick="toggleRegPass('regClaveVisible', 'ojoReg1')" title="Mostrar u ocultar">
-                                    <i class="bi bi-eye" id="ojoReg1"></i>
-                                </button>
-                            </div>
-                        </div>
+                    <button type="submit" class="btn-taller-primario w-100 py-2 mb-3">
+                        <i class="bi bi-check-circle"></i>
+                        <span>Registrarse</span>
+                    </button>
 
-                        <div class="mb-4">
-                            <label for="regConfirmarVisible" class="form-label fw-semibold small">Confirmar Contraseña:</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-shield-check"></i></span>
-                                <input type="text" id="regConfirmarVisible" class="form-control clave-oculta"
-                                       placeholder="Repita la contraseña" autocomplete="off" data-lpignore="true" required />
-                                <button type="button" class="btn btn-outline-secondary" onclick="toggleRegPass('regConfirmarVisible', 'ojoReg2')" title="Mostrar u ocultar">
-                                    <i class="bi bi-eye" id="ojoReg2"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn btn-taller w-100 fw-semibold py-2">
-                            <i class="bi bi-check-lg me-1"></i> Completar Registro
-                        </button>
-                    </form>
-
-                    <div class="text-center mt-3 pt-2 border-top small">
-                        <span class="text-muted">¿Ya tiene una cuenta?</span>
-                        <a asp-controller="Account" asp-action="Login" class="text-decoration-none fw-bold" style="color: #4a2e1f;">
-                            Iniciar Sesión
+                    <div class="text-center border-top pt-3 small" style="color: var(--texto-secundario);">
+                        ¿Ya tienes una cuenta?
+                        <a asp-controller="Account" asp-action="Login" class="fw-bold text-decoration-none"
+                           style="color: var(--cafe-oscuro);">
+                            Inicia sesión aquí
                         </a>
                     </div>
-                </div>
+                </form>
             </div>
         </div>
     </div>
@@ -86,23 +80,28 @@
 
 @section Scripts {
     <script>
-        function toggleRegPass(inputId, iconId) {
-            const input = document.getElementById(inputId);
-            const icon = document.getElementById(iconId);
-            if (input.classList.contains("clave-oculta")) {
-                input.classList.remove("clave-oculta");
-                icon.classList.remove("bi-eye");
-                icon.classList.add("bi-eye-slash");
-            } else {
-                input.classList.add("clave-oculta");
-                icon.classList.remove("bi-eye-slash");
-                icon.classList.add("bi-eye");
+        (function () {
+            function limpiarCamposRegistro() {
+                ['nombreCompleto', 'email', 'password', 'confirmarPassword'].forEach(function (id) {
+                    const campo = document.getElementById(id);
+                    if (campo) campo.value = '';
+                });
             }
-        }
 
-        function prepararEnvioRegistro() {
-            document.getElementById("regPasswordReal").value = document.getElementById("regClaveVisible").value;
-            document.getElementById("regConfirmarReal").value = document.getElementById("regConfirmarVisible").value;
-        }
+            window.addEventListener('pageshow', limpiarCamposRegistro);
+            setTimeout(limpiarCamposRegistro, 60);
+
+            document.querySelectorAll('.toggle-pwd').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const input = document.getElementById(btn.getAttribute('data-target'));
+                    const icon = btn.querySelector('i');
+                    if (!input || !icon) return;
+                    const esOculta = input.type === 'password';
+                    input.type = esOculta ? 'text' : 'password';
+                    icon.classList.toggle('bi-eye', !esOculta);
+                    icon.classList.toggle('bi-eye-slash', esOculta);
+                });
+            });
+        })();
     </script>
 }

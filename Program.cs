@@ -7,10 +7,17 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Cadena de conexión 'DefaultConnection' no encontrada.");
+    ?? throw new InvalidOperationException("No se encontró la cadena de conexión 'DefaultConnection'.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString, sqlOptions =>
+    {
+        sqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 2,
+            maxRetryDelay: TimeSpan.FromSeconds(2),
+            errorNumbersToAdd: null);
+        sqlOptions.CommandTimeout(5);
+    }));
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -32,20 +39,13 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.Cookie.HttpOnly = true;
-    options.Cookie.SameSite = SameSiteMode.Lax;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-    options.ExpireTimeSpan = TimeSpan.FromDays(7);
-    options.SlidingExpiration = true;
     options.LoginPath = "/Account/Login";
-    options.LogoutPath = "/Account/Logout";
     options.AccessDeniedPath = "/Account/AccesoDenegado";
 });
 
 builder.Services.AddMemoryCache();
-builder.Services.AddScoped<IUsuarioServicio, UsuarioServicio>();
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
-
+builder.Services.AddScoped<IUsuarioServicio, UsuarioServicio>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -53,24 +53,88 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
+    var logger = services.GetRequiredService<ILogger<Program>>();
     try
     {
-        await DbInitializer.SeedAsync(services);
+        var context = services.GetRequiredService<ApplicationDbContext>();
+        await context.Database.EnsureCreatedAsync();
+
+        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+
+        foreach (var rol in new[] { "Admin", "Cliente" })
+        {
+            if (!await roleManager.RoleExistsAsync(rol))
+            {
+                await roleManager.CreateAsync(new IdentityRole(rol));
+            }
+        }
+
+        // Usuario Administrador
+        var adminEmail = "admin@gmail.com";
+        var adminUser = await userManager.FindByEmailAsync(adminEmail);
+        if (adminUser == null)
+        {
+            adminUser = new ApplicationUser
+            {
+                UserName = adminEmail,
+                Email = adminEmail,
+                NombreCompleto = "Administrador del Sistema",
+                EstaActivo = true,
+                EmailConfirmed = true,
+                LockoutEnabled = true,
+                FechaRegistro = DateTime.Now
+            };
+            var createdAdmin = await userManager.CreateAsync(adminUser, "admin.1234");
+            if (createdAdmin.Succeeded)
+            {
+                await userManager.AddToRoleAsync(adminUser, "Admin");
+            }
+        }
+        else if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
+        {
+            await userManager.AddToRoleAsync(adminUser, "Admin");
+        }
+
+        // Usuario Cliente (Erika Aguirre)
+        var clienteEmail = "erikasamantaaguirrearellano@gmail.com";
+        var clienteUser = await userManager.FindByEmailAsync(clienteEmail);
+        if (clienteUser == null)
+        {
+            clienteUser = new ApplicationUser
+            {
+                UserName = clienteEmail,
+                Email = clienteEmail,
+                NombreCompleto = "Erika Aguirre",
+                EstaActivo = true,
+                EmailConfirmed = true,
+                LockoutEnabled = true,
+                FechaRegistro = DateTime.Now
+            };
+            var createdCliente = await userManager.CreateAsync(clienteUser, "er1k4Agurr");
+            if (createdCliente.Succeeded)
+            {
+                await userManager.AddToRoleAsync(clienteUser, "Cliente");
+            }
+        }
+        else if (!await userManager.IsInRoleAsync(clienteUser, "Cliente"))
+        {
+            await userManager.AddToRoleAsync(clienteUser, "Cliente");
+        }
     }
     catch (Exception ex)
     {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Error al inicializar cuentas y roles.");
+        logger.LogWarning(ex, "No se pudo inicializar roles o usuarios al iniciar la aplicación.");
     }
 }
 
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    app.UseHsts();
 }
 
 app.UseStaticFiles();
+
 app.UseRouting();
 
 app.UseAuthentication();

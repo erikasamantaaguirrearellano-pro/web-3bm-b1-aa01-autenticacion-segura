@@ -1,87 +1,82 @@
 @{
     ViewData["Title"] = "Inicio";
+    var esAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole("Admin");
 }
 
-<div class="container py-5 d-flex flex-column justify-content-center align-items-center" style="min-height: calc(100vh - 140px);">
-    <div class="w-100">
-        <div class="row justify-content-center text-center pt-4" style="margin-bottom: 5.5rem;">
-            <div class="col-lg-8 mx-auto">
-                <span class="badge rounded-pill px-3 py-2 mb-3" style="background-color: #efe5dc; color: #4a2e1f; border: 1px solid #d8c3b4;">
-                    <i class="bi bi-shield-check me-1"></i> Módulo Integral de Seguridad · AA01
-                </span>
+<div class="text-center py-4 my-2">
+    <div class="mb-3">
+        <span class="badge-modulo">
+            <i class="bi bi-shield-check me-1"></i> Módulo Integral de Seguridad · AA01
+        </span>
+    </div>
 
-                <h1 class="fw-bold mb-3" style="color: #2b1d16; font-size: 2.35rem;">
-                    Sistema Web de Mantenimiento Automotriz
-                </h1>
+    <h1 class="hero-titulo mb-3">Sistema Web de Mantenimiento Automotriz</h1>
 
-                <p class="text-muted mb-4 mx-auto" style="max-width: 660px; font-size: 1.02rem; line-height: 1.65;">
-                    Plataforma institucional desarrollada bajo arquitectura de tres capas. Proporciona registro seguro de usuarios,
-                    autenticación mediante cookies cifradas, recuperación por correo electrónico real y gestión granular de permisos según el rol.
+    <p class="hero-subtitulo mb-4">
+        Plataforma institucional desarrollada bajo arquitectura de tres capas. Proporciona registro seguro de usuarios,
+        autenticación mediante cookies cifradas, recuperación por correo electrónico real y gestión granular de permisos según el rol.
+    </p>
+
+    <div class="d-flex justify-content-center gap-3 flex-wrap mb-5 pb-2">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-controller="Account" asp-action="Perfil" class="btn-taller-primario px-4 py-2">
+                <i class="bi bi-person-circle"></i>
+                <span>Mi Perfil</span>
+            </a>
+            @if (esAdmin)
+            {
+                <a asp-controller="Admin" asp-action="Usuarios" class="btn-taller-claro px-4 py-2">
+                    <i class="bi bi-people-fill"></i>
+                    <span>Panel de Administración</span>
+                </a>
+            }
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="Login" class="btn-taller-primario px-4 py-2">
+                Iniciar Sesión
+            </a>
+            <a asp-controller="Account" asp-action="Registro" class="btn-taller-claro px-4 py-2">
+                Registrarse
+            </a>
+        }
+    </div>
+
+    <div class="row g-4 text-center mt-2">
+        <div class="col-md-4">
+            <div class="card-taller h-100 p-4">
+                <div class="mb-3" style="color: var(--cafe-acento); font-size: 1.55rem;">
+                    <i class="bi bi-shield-fill-exclamation"></i>
+                </div>
+                <h5 class="fw-bold mb-2" style="color: var(--cafe-oscuro);">Seguridad y Contraseñas</h5>
+                <p class="small mb-0" style="color: var(--texto-secundario); line-height: 1.6;">
+                    Protección con hash PBKDF2 y sal mediante ASP.NET Core Identity. Cookies HttpOnly, tokens antiforgery y bloqueo automático temporal ante intentos fallidos.
                 </p>
-
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    <div class="d-flex justify-content-center gap-2 flex-wrap">
-                        <a asp-controller="Account" asp-action="Perfil" class="btn btn-taller px-4 py-2 fw-semibold">
-                            <i class="bi bi-person-circle me-1"></i> Mi Perfil
-                        </a>
-                        @if (User.IsInRole("Administrador"))
-                        {
-                            <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-dark px-4 py-2 fw-semibold">
-                                <i class="bi bi-shield-lock me-1"></i> Panel de Administración
-                            </a>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="d-flex justify-content-center gap-2 flex-wrap">
-                        <a asp-controller="Account" asp-action="Login" class="btn btn-taller px-4 py-2 fw-semibold">
-                            <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
-                        </a>
-                        <a asp-controller="Account" asp-action="Registro" class="btn btn-outline-dark px-4 py-2 fw-semibold">
-                            <i class="bi bi-person-plus me-1"></i> Registrarse como Cliente
-                        </a>
-                    </div>
-                }
             </div>
         </div>
 
-        <div class="row g-4 justify-content-center mt-5 pt-2">
-            <div class="col-md-4">
-                <div class="card cuadro-informativo h-100 p-4 border-0 text-center">
-                    <div class="mb-3" style="color: #4a2e1f;">
-                        <i class="bi bi-shield-lock-fill fs-3"></i>
-                    </div>
-                    <h5 class="fw-bold mb-2" style="color: #2b1d16;">Seguridad y Contraseñas</h5>
-                    <p class="text-muted small mb-0">
-                        Protección con hash PBKDF2 y sal mediante ASP.NET Core Identity. Cookies HttpOnly, tokens antiforgery y bloqueo automático temporal ante intentos fallidos.
-                    </p>
+        <div class="col-md-4">
+            <div class="card-taller h-100 p-4">
+                <div class="mb-3" style="color: var(--cafe-acento); font-size: 1.55rem;">
+                    <i class="bi bi-envelope-fill"></i>
                 </div>
+                <h5 class="fw-bold mb-2" style="color: var(--cafe-oscuro);">Recuperación con Correo Real</h5>
+                <p class="small mb-0" style="color: var(--texto-secundario); line-height: 1.6;">
+                    Servicio desacoplado mediante interfaz IEmailService vía SMTP. Envío de código único con caducidad de 1 minuto y medio directo al buzón del usuario.
+                </p>
             </div>
+        </div>
 
-            <div class="col-md-4">
-                <div class="card cuadro-informativo h-100 p-4 border-0 text-center">
-                    <div class="mb-3" style="color: #4a2e1f;">
-                        <i class="bi bi-envelope-check-fill fs-3"></i>
-                    </div>
-                    <h5 class="fw-bold mb-2" style="color: #2b1d16;">Recuperación con Correo Real</h5>
-                    <p class="text-muted small mb-0">
-                        Servicio desacoplado mediante interfaz IEmailService vía SMTP. Envío de código único con caducidad de 1 minuto y medio directo al buzón del usuario.
-                    </p>
+        <div class="col-md-4">
+            <div class="card-taller h-100 p-4">
+                <div class="mb-3" style="color: var(--cafe-acento); font-size: 1.55rem;">
+                    <i class="bi bi-people-fill"></i>
                 </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card cuadro-informativo h-100 p-4 border-0 text-center">
-                    <div class="mb-3" style="color: #4a2e1f;">
-                        <i class="bi bi-people-fill fs-3"></i>
-                    </div>
-                    <h5 class="fw-bold mb-2" style="color: #2b1d16;">Control de Acceso y Roles</h5>
-                    <p class="text-muted small mb-0">
-                        Roles Cliente y Administrador validados en servidor mediante atributo Authorize. Gestión de activación y asignación de privilegios en base de datos.
-                    </p>
-                </div>
+                <h5 class="fw-bold mb-2" style="color: var(--cafe-oscuro);">Control de Acceso y Roles</h5>
+                <p class="small mb-0" style="color: var(--texto-secundario); line-height: 1.6;">
+                    Roles Cliente y Administrador validados en servidor mediante atributo Authorize. Gestión de activación y asignación de privilegios en base de datos.
+                </p>
             </div>
         </div>
     </div>

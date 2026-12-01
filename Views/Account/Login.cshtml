@@ -1,93 +1,104 @@
 @{
     ViewData["Title"] = "Iniciar Sesión";
-    var returnUrl = ViewData["ReturnUrl"] as string;
     var correoIngresado = ViewBag.CorreoIngresado as string ?? "";
-    int segundosBloqueo = ViewBag.SegundosBloqueo is int s ? s : 0;
+    int segundosBloqueo = ViewBag.SegundosBloqueo != null ? (int)ViewBag.SegundosBloqueo : 0;
 }
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-5 col-lg-4">
-            <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
-                <div class="card-header text-white text-center py-4" style="background: linear-gradient(135deg, #2b1d16, #5c3d2e);">
-                    <div class="mb-2">
-                        <i class="bi bi-person-circle fs-1"></i>
-                    </div>
-                    <h4 class="mb-1 fw-bold">Acceso al Sistema</h4>
-                    <small style="color: #ebdcd0;">Ingrese sus credenciales registradas</small>
+<div class="row justify-content-center py-3">
+    <div class="col-md-6 col-lg-5" style="max-width: 440px;">
+        <div class="card-taller overflow-hidden">
+            <div class="card-taller-header text-center">
+                <div class="mb-2" style="font-size: 2rem;">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+                <h4 class="fw-bold mb-1">Acceso al Sistema</h4>
+                <p class="small mb-0" style="opacity: 0.85;">Ingrese sus credenciales registradas</p>
+            </div>
+
+            <div class="p-4">
+                <div class="alert alert-warning border-0 small mb-3" style="background-color: #fff6dc; color: #5c4514;">
+                    <i class="bi bi-shield-exclamation me-1"></i>
+                    <strong>Seguridad:</strong> Solo tiene <strong>3 intentos</strong> para ingresar su contraseña antes de bloquearse por <strong>30 segundos</strong>.
                 </div>
 
-                <div class="card-body p-4 bg-white">
-                    <div class="alert alert-warning py-2 px-3 small mb-3 d-flex align-items-center" role="alert">
-                        <i class="bi bi-shield-exclamation me-2 fs-5"></i>
-                        <div>
-                            <strong>Seguridad:</strong> Solo tiene <strong>3 intentos</strong> para ingresar su contraseña antes de bloquearse por <strong>1 minuto</strong>.
+                @if (TempData["MensajeExito"] is string mensajeExito && !string.IsNullOrWhiteSpace(mensajeExito))
+                {
+                    <div class="alert alert-success small mb-3">@mensajeExito</div>
+                }
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger small mb-3">
+                        @Html.ValidationSummary(false, "", new { @class = "mb-0 ps-3" })
+                    </div>
+                }
+
+                @if (segundosBloqueo > 0)
+                {
+                    <div class="alert alert-danger text-center mb-3" id="alertaBloqueo" style="border: 1px solid #f1aeb5;">
+                        <div class="fw-bold mb-1">
+                            <i class="bi bi-lock-fill me-1"></i> Cuenta bloqueada temporalmente
+                        </div>
+                        <div class="small">
+                            Podrá volver a intentar en
+                            <span class="badge bg-danger fs-6 px-2 py-1 mx-1" id="contadorBloqueo">@segundosBloqueo</span>
+                            segundos.
+                        </div>
+                    </div>
+                }
+
+                <form asp-controller="Account" asp-action="Login" method="post" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label fw-semibold small">Correo Electrónico:</label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background-color: #faf5f0; border-color: #e3d5c8; color: #6e584b;">
+                                <i class="bi bi-envelope"></i>
+                            </span>
+                            <input type="email" class="form-control" id="email" name="email"
+                                   value="@correoIngresado"
+                                   placeholder="Escriba su correo" autocomplete="off"
+                                   required @(segundosBloqueo > 0 ? "readonly" : "") />
                         </div>
                     </div>
 
-                    @if (segundosBloqueo > 0)
-                    {
-                        <div id="cajaConteoBloqueo" class="alert alert-danger py-2 px-3 small mb-3 text-center">
-                            <i class="bi bi-hourglass-split me-1"></i>
-                            Ha agotado sus 3 intentos. Tiempo restante: <strong id="cronometroBloqueo" class="fs-6"></strong>
+                    <div class="mb-2">
+                        <label for="password" class="form-label fw-semibold small">Contraseña:</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="password" name="password"
+                                   value=""
+                                   placeholder="Escriba su contraseña" autocomplete="new-password"
+                                   required @(segundosBloqueo > 0 ? "disabled" : "") />
+                            <button class="btn" type="button" id="btnTogglePassword"
+                                    style="background-color: #faf5f0; border: 1px solid #ced4da; color: #5a3c2d;"
+                                    title="Mostrar u ocultar contraseña" @(segundosBloqueo > 0 ? "disabled" : "")>
+                                <i class="bi bi-eye" id="iconoOjoPassword"></i>
+                            </button>
                         </div>
-                    }
-                    else if (!ViewData.ModelState.IsValid)
-                    {
-                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
-                    }
+                    </div>
 
-                    @if (TempData["MensajeExito"] != null)
-                    {
-                        <div class="alert alert-success py-2 small mb-3">
-                            <i class="bi bi-check-circle me-1"></i> @TempData["MensajeExito"]
-                        </div>
-                    }
+                    <div class="text-end mb-3">
+                        <a asp-controller="Account" asp-action="OlvidePassword" class="small text-decoration-none"
+                           style="color: var(--cafe-medio);">
+                            ¿Olvidó su contraseña?
+                        </a>
+                    </div>
 
-                    <form id="formLogin" asp-controller="Account" asp-action="Login" method="post" autocomplete="off" onsubmit="prepararEnvioLogin()">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="returnUrl" value="@returnUrl" />
-                        <input type="hidden" id="passwordReal" name="password" value="" />
+                    <button type="submit" class="btn-taller-primario w-100 py-2 mb-3" @(segundosBloqueo > 0 ? "disabled" : "")>
+                        <i class="bi bi-box-arrow-in-right"></i>
+                        <span>Iniciar Sesión</span>
+                    </button>
 
-                        <div class="mb-3">
-                            <label for="email" class="form-label fw-semibold small">Correo Electrónico:</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
-                                <input type="text" id="email" name="email" value="@correoIngresado" class="form-control"
-                                       placeholder="Escriba su correo" autocomplete="off" data-lpignore="true" spellcheck="false" required />
-                            </div>
-                        </div>
-
-                        <div class="mb-2">
-                            <label for="claveVisible" class="form-label fw-semibold small">Contraseña:</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
-                                <input type="text" id="claveVisible" value="" class="form-control clave-oculta"
-                                       placeholder="Escriba su contraseña" autocomplete="off" data-lpignore="true" spellcheck="false" required />
-                                <button type="button" class="btn btn-outline-secondary" onclick="toggleLoginPass()" title="Mostrar u ocultar contraseña">
-                                    <i class="bi bi-eye" id="iconoOjoLogin"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="text-end mb-3">
-                            <a asp-controller="Account" asp-action="OlvidePassword" class="text-decoration-none small fw-semibold" style="color: #5c3d2e;">
-                                ¿Olvidó su contraseña?
-                            </a>
-                        </div>
-
-                        <button type="submit" id="btnIniciarSesion" class="btn btn-taller w-100 fw-semibold py-2">
-                            <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
-                        </button>
-                    </form>
-
-                    <div class="text-center mt-3 pt-2 border-top small">
-                        <span class="text-muted">¿Aún no tiene cuenta?</span>
-                        <a asp-controller="Account" asp-action="Registro" class="text-decoration-none fw-bold" style="color: #4a2e1f;">
+                    <div class="text-center border-top pt-3 small" style="color: var(--texto-secundario);">
+                        ¿Aún no tiene cuenta?
+                        <a asp-controller="Account" asp-action="Registro" class="fw-bold text-decoration-none"
+                           style="color: var(--cafe-oscuro);">
                             Regístrate aquí
                         </a>
                     </div>
-                </div>
+                </form>
             </div>
         </div>
     </div>
@@ -95,57 +106,48 @@
 
 @section Scripts {
     <script>
-        function toggleLoginPass() {
-            const input = document.getElementById("claveVisible");
-            const icon = document.getElementById("iconoOjoLogin");
-            if (input.classList.contains("clave-oculta")) {
-                input.classList.remove("clave-oculta");
-                icon.classList.remove("bi-eye");
-                icon.classList.add("bi-eye-slash");
-            } else {
-                input.classList.add("clave-oculta");
-                icon.classList.remove("bi-eye-slash");
-                icon.classList.add("bi-eye");
-            }
-        }
-
-        function prepararEnvioLogin() {
-            const visible = document.getElementById("claveVisible");
-            const real = document.getElementById("passwordReal");
-            real.value = visible.value;
-        }
-
         (function () {
-            let restante = @segundosBloqueo;
-            const spanCrono = document.getElementById("cronometroBloqueo");
-            const cajaBloqueo = document.getElementById("cajaConteoBloqueo");
-            const btnLogin = document.getElementById("btnIniciarSesion");
+            const btnToggle = document.getElementById('btnTogglePassword');
+            const inputPwd = document.getElementById('password');
+            const inputEmail = document.getElementById('email');
+            const iconoOjo = document.getElementById('iconoOjoPassword');
+            const correoServidor = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(correoIngresado));
+            let restantes = @segundosBloqueo;
 
-            if (!spanCrono || restante <= 0) return;
+            // Mantiene el correo ingresado por el usuario y limpia cualquier contraseña autollenada por el navegador
+            window.addEventListener('pageshow', function () {
+                if (inputEmail) inputEmail.value = correoServidor || '';
+                if (inputPwd) inputPwd.value = '';
+            });
+            setTimeout(function () {
+                if (inputEmail && inputEmail.value !== (correoServidor || '')) {
+                    inputEmail.value = correoServidor || '';
+                }
+                if (inputPwd) inputPwd.value = '';
+            }, 50);
 
-            function formatear(seg) {
-                const m = Math.floor(seg / 60);
-                const s = seg % 60;
-                return `${m}:${s < 10 ? "0" : ""}${s}`;
+            if (btnToggle && inputPwd && iconoOjo) {
+                btnToggle.addEventListener('click', function () {
+                    const esOculta = inputPwd.type === 'password';
+                    inputPwd.type = esOculta ? 'text' : 'password';
+                    iconoOjo.classList.toggle('bi-eye', !esOculta);
+                    iconoOjo.classList.toggle('bi-eye-slash', esOculta);
+                });
             }
 
-            if (btnLogin) btnLogin.disabled = true;
-            spanCrono.textContent = formatear(restante);
-
-            const intervalo = setInterval(() => {
-                restante--;
-                if (restante > 0) {
-                    spanCrono.textContent = formatear(restante);
-                } else {
-                    clearInterval(intervalo);
-                    if (btnLogin) btnLogin.disabled = false;
-                    if (cajaBloqueo) {
-                        cajaBloqueo.classList.remove("alert-danger");
-                        cajaBloqueo.classList.add("alert-success");
-                        cajaBloqueo.innerHTML = '<i class="bi bi-unlock me-1"></i> El tiempo de bloqueo terminó. Ya puede intentar iniciar sesión.';
+            const spanContador = document.getElementById('contadorBloqueo');
+            if (restantes > 0 && spanContador) {
+                const timer = setInterval(function () {
+                    restantes--;
+                    if (restantes <= 0) {
+                        clearInterval(timer);
+                        const correoParam = encodeURIComponent(correoServidor || '');
+                        window.location.href = '@Url.Action("Login", "Account")' + (correoParam ? '?email=' + correoParam : '');
+                    } else {
+                        spanContador.textContent = restantes;
                     }
-                }
-            }, 1000);
+                }, 1000);
+            }
         })();
     </script>
 }

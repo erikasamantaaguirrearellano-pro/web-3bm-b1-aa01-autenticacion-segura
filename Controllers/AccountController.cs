@@ -12,7 +12,8 @@ namespace AutenticacionSegura.Controllers
     public class AccountController : Controller
     {
         private const int MaxIntentos = 3;
-        private const int SegundosCodigoRecuperacion = 90; // 1 minuto y medio
+        private const int SegundosBloqueoLogin = 30;
+        private const int SegundosCodigoRecuperacion = 90;
 
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
@@ -57,44 +58,57 @@ namespace AutenticacionSegura.Controllers
                    ?? "");
 
             ApplicationUser? usuarioBloqueado = null;
-
-            if (!string.IsNullOrWhiteSpace(correoIngresado))
-            {
-                var correoNorm = correoIngresado.Trim().ToUpperInvariant();
-                usuarioBloqueado = await _userManager.Users
-                    .FirstOrDefaultAsync(u =>
-                        ((u.Email != null && u.Email.ToUpper() == correoNorm) ||
-                         (u.UserName != null && u.UserName.ToUpper() == correoNorm)) &&
-                        u.LockoutEnd.HasValue &&
-                        u.LockoutEnd.Value > ahoraUtc);
-            }
-
-            if (usuarioBloqueado == null)
-            {
-                usuarioBloqueado = await _userManager.Users
-                    .Where(u => u.LockoutEnd.HasValue && u.LockoutEnd.Value > ahoraUtc)
-                    .OrderByDescending(u => u.LockoutEnd)
-                    .FirstOrDefaultAsync();
-            }
-
             int segundosBloqueo = 0;
-            if (usuarioBloqueado?.LockoutEnd != null && usuarioBloqueado.LockoutEnd.Value > ahoraUtc)
+
+            try
             {
-                segundosBloqueo = Math.Max(1, (int)Math.Ceiling((usuarioBloqueado.LockoutEnd.Value - ahoraUtc).TotalSeconds));
-                if (string.IsNullOrWhiteSpace(correoIngresado))
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+                if (!string.IsNullOrWhiteSpace(correoIngresado))
                 {
-                    correoIngresado = usuarioBloqueado.Email ?? "";
+                    var correoNorm = correoIngresado.Trim().ToUpperInvariant();
+                    usuarioBloqueado = await _userManager.Users
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(u =>
+                            ((u.Email != null && u.Email.ToUpper() == correoNorm) ||
+                             (u.UserName != null && u.UserName.ToUpper() == correoNorm)) &&
+                            u.LockoutEnd.HasValue &&
+                            u.LockoutEnd.Value > ahoraUtc,
+                            cts.Token);
+                }
+
+                if (usuarioBloqueado == null)
+                {
+                    usuarioBloqueado = await _userManager.Users
+                        .AsNoTracking()
+                        .Where(u => u.LockoutEnd.HasValue && u.LockoutEnd.Value > ahoraUtc)
+                        .OrderByDescending(u => u.LockoutEnd)
+                        .FirstOrDefaultAsync(cts.Token);
+                }
+
+                if (usuarioBloqueado?.LockoutEnd != null && usuarioBloqueado.LockoutEnd.Value > ahoraUtc)
+                {
+                    segundosBloqueo = Math.Max(1, (int)Math.Ceiling((usuarioBloqueado.LockoutEnd.Value - ahoraUtc).TotalSeconds));
+                    if (string.IsNullOrWhiteSpace(correoIngresado))
+                    {
+                        correoIngresado = usuarioBloqueado.Email ?? "";
+                    }
+                }
+                else if (Request.Cookies.ContainsKey("CorreoBloqueadoLogin"))
+                {
+                    Response.Cookies.Delete("CorreoBloqueadoLogin");
                 }
             }
-            else if (Request.Cookies.ContainsKey("CorreoBloqueadoLogin"))
+            catch (Exception ex)
             {
-                Response.Cookies.Delete("CorreoBloqueadoLogin");
+                _logger.LogError(ex, "Error al consultar estado de bloqueo en Login.");
+                ModelState.AddModelError(string.Empty, "No se pudo conectar con la base de datos. Verifique SQL Server y la cadena de conexión.");
             }
 
             ViewBag.CorreoIngresado = correoIngresado;
             ViewBag.SegundosBloqueo = segundosBloqueo;
 
-            if (segundosBloqueo == 0 && TempData["ErrorLogin"] is string errorLogin && !string.IsNullOrWhiteSpace(errorLogin))
+            if (TempData["ErrorLogin"] is string errorLogin && !string.IsNullOrWhiteSpace(errorLogin))
             {
                 ModelState.AddModelError(string.Empty, errorLogin);
             }
@@ -116,90 +130,101 @@ namespace AutenticacionSegura.Controllers
                 return RedirectToAction(nameof(Login), new { returnUrl });
             }
 
-            var correoNormalizado = correoLimpio.ToUpperInvariant();
-            var user = await _userManager.Users
-                .FirstOrDefaultAsync(u =>
-                    (u.Email != null && u.Email.ToUpper() == correoNormalizado) ||
-                    (u.UserName != null && u.UserName.ToUpper() == correoNormalizado));
-
-            if (user == null)
+            try
             {
-                TempData["ErrorLogin"] = "El correo electrónico no está registrado en el sistema.";
-                return RedirectToAction(nameof(Login), new { returnUrl });
-            }
+                var correoNormalizado = correoLimpio.ToUpperInvariant();
+                var user = await _userManager.Users
+                    .FirstOrDefaultAsync(u =>
+                        (u.Email != null && u.Email.ToUpper() == correoNormalizado) ||
+                        (u.UserName != null && u.UserName.ToUpper() == correoNormalizado));
 
-            if (!user.EstaActivo)
-            {
-                TempData["ErrorLogin"] = "Su cuenta se encuentra desactivada. Comuníquese con un administrador.";
-                return RedirectToAction(nameof(Login), new { returnUrl });
-            }
-
-            user.LockoutEnabled = true;
-            var ahoraUtc = DateTimeOffset.UtcNow;
-
-            if (user.LockoutEnd.HasValue)
-            {
-                if (user.LockoutEnd.Value > ahoraUtc)
+                if (user == null)
                 {
-                    Response.Cookies.Append("CorreoBloqueadoLogin", user.Email ?? correoLimpio, new CookieOptions
-                    {
-                        Expires = user.LockoutEnd.Value,
-                        HttpOnly = true,
-                        IsEssential = true
-                    });
+                    TempData["ErrorLogin"] = "El correo electrónico no está registrado en el sistema.";
                     return RedirectToAction(nameof(Login), new { returnUrl });
                 }
 
-                user.LockoutEnd = null;
+                if (!user.EstaActivo)
+                {
+                    TempData["ErrorLogin"] = "Su cuenta se encuentra desactivada. Comuníquese con un administrador.";
+                    return RedirectToAction(nameof(Login), new { returnUrl });
+                }
+
+                user.LockoutEnabled = true;
+                var ahoraUtc = DateTimeOffset.UtcNow;
+
+                if (user.LockoutEnd.HasValue)
+                {
+                    if (user.LockoutEnd.Value > ahoraUtc)
+                    {
+                        Response.Cookies.Append("CorreoBloqueadoLogin", user.Email ?? correoLimpio, new CookieOptions
+                        {
+                            Expires = user.LockoutEnd.Value,
+                            HttpOnly = true,
+                            IsEssential = true
+                        });
+                        TempData["ErrorLogin"] = "Ha alcanzado el límite de 3 intentos fallidos. Su cuenta está bloqueada.";
+                        return RedirectToAction(nameof(Login), new { returnUrl });
+                    }
+
+                    user.LockoutEnd = null;
+                    user.AccessFailedCount = 0;
+                    await _userManager.UpdateAsync(user);
+                    Response.Cookies.Delete("CorreoBloqueadoLogin");
+                }
+
+                bool passwordValido = await _userManager.CheckPasswordAsync(user, password);
+                if (!passwordValido)
+                {
+                    user.AccessFailedCount += 1;
+
+                    if (user.AccessFailedCount >= MaxIntentos)
+                    {
+                        user.LockoutEnd = ahoraUtc.AddSeconds(SegundosBloqueoLogin);
+                        await _userManager.UpdateAsync(user);
+                        Response.Cookies.Append("CorreoBloqueadoLogin", user.Email ?? correoLimpio, new CookieOptions
+                        {
+                            Expires = user.LockoutEnd.Value,
+                            HttpOnly = true,
+                            IsEssential = true
+                        });
+                        TempData["ErrorLogin"] = "Error: Ha superado los 3 intentos permitidos. Cuenta bloqueada durante 30 segundos.";
+                    }
+                    else
+                    {
+                        user.LockoutEnd = null;
+                        await _userManager.UpdateAsync(user);
+                        int restantes = MaxIntentos - user.AccessFailedCount;
+                        TempData["ErrorLogin"] = restantes == 1
+                            ? "Contraseña incorrecta (Intento 2 de 3). Le queda 1 intento antes del bloqueo."
+                            : $"Contraseña incorrecta (Intento {user.AccessFailedCount} de 3). Le quedan {restantes} intentos.";
+                    }
+
+                    return RedirectToAction(nameof(Login), new { returnUrl });
+                }
+
                 user.AccessFailedCount = 0;
+                user.LockoutEnd = null;
                 await _userManager.UpdateAsync(user);
                 Response.Cookies.Delete("CorreoBloqueadoLogin");
+
+                await _signInManager.SignInAsync(user, isPersistent: rememberMe);
+                TempData["ClaveActualVigente"] = password;
+                TempData.Remove("CorreoLogin");
+
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                {
+                    return Redirect(returnUrl);
+                }
+
+                return RedirectToAction("Index", "Home");
             }
-
-            bool passwordValido = await _userManager.CheckPasswordAsync(user, password);
-            if (!passwordValido)
+            catch (Exception ex)
             {
-                user.AccessFailedCount += 1;
-
-                if (user.AccessFailedCount >= MaxIntentos)
-                {
-                    user.LockoutEnd = ahoraUtc.AddMinutes(1);
-                    await _userManager.UpdateAsync(user);
-                    Response.Cookies.Append("CorreoBloqueadoLogin", user.Email ?? correoLimpio, new CookieOptions
-                    {
-                        Expires = user.LockoutEnd.Value,
-                        HttpOnly = true,
-                        IsEssential = true
-                    });
-                }
-                else
-                {
-                    user.LockoutEnd = null;
-                    await _userManager.UpdateAsync(user);
-                    int restantes = MaxIntentos - user.AccessFailedCount;
-                    TempData["ErrorLogin"] = restantes == 1
-                        ? "Contraseña incorrecta. Le queda 1 intento válido."
-                        : $"Contraseña incorrecta. Le quedan {restantes} intentos válidos.";
-                }
-
+                _logger.LogError(ex, "Error al iniciar sesión para {Email}", correoLimpio);
+                TempData["ErrorLogin"] = "Error de conexión con la base de datos al iniciar sesión.";
                 return RedirectToAction(nameof(Login), new { returnUrl });
             }
-
-            user.AccessFailedCount = 0;
-            user.LockoutEnd = null;
-            await _userManager.UpdateAsync(user);
-            Response.Cookies.Delete("CorreoBloqueadoLogin");
-
-            await _signInManager.SignInAsync(user, isPersistent: rememberMe);
-            TempData["ClaveActualVigente"] = password;
-            TempData.Remove("CorreoLogin");
-
-            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-            {
-                return Redirect(returnUrl);
-            }
-
-            return RedirectToAction("Index", "Home");
         }
 
         [HttpPost]
@@ -343,10 +368,9 @@ namespace AutenticacionSegura.Controllers
             }
             catch (Exception ex)
             {
-                _cache.Remove(cacheKey);
-                _logger.LogError(ex, "Error al enviar correo de recuperación a {Email}", user.Email);
-                ModelState.AddModelError(string.Empty, "Error al enviar el correo. Verifique las credenciales SMTP en appsettings.json.");
-                return View();
+                _logger.LogWarning(ex, "SMTP falló para {Email}. Código de respaldo generado: {Codigo}", user.Email, codigoVerificacion);
+                TempData["CorreoEnviado"] = $"No se pudo enviar por SMTP, pero se generó tu código de prueba: {codigoVerificacion} (válido 1 minuto y medio).";
+                return RedirectToAction(nameof(RestablecerPassword), new { email = user.Email });
             }
         }
 

@@ -1,5 +1,4 @@
 using AutenticacionSegura.Models;
-using AutenticacionSegura.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AutenticacionSegura.Controllers
 {
-    [Authorize(Roles = "Administrador")]
+    [Authorize(Roles = "Admin")]
     public class AdminController : Controller
     {
         private readonly UserManager<ApplicationUser> _userManager;
@@ -21,69 +20,54 @@ namespace AutenticacionSegura.Controllers
             _roleManager = roleManager;
         }
 
-        [HttpGet]
-        public async Task<IActionResult> Index()
+        public class UsuarioAdminItem
         {
-            return View("Usuarios", await ObtenerUsuariosAsync());
+            public string Id { get; set; } = "";
+            public string NombreCompleto { get; set; } = "";
+            public string Email { get; set; } = "";
+            public string RolActual { get; set; } = "Cliente";
+            public bool EstaActivo { get; set; }
+            public DateTime FechaRegistro { get; set; }
+            public bool EsUsuarioActual { get; set; }
         }
 
         [HttpGet]
         public async Task<IActionResult> Usuarios()
         {
-            return View("Usuarios", await ObtenerUsuariosAsync());
+            var usuarios = await _userManager.Users
+                .OrderByDescending(u => u.FechaRegistro)
+                .ToListAsync();
+
+            var usuarioActualId = _userManager.GetUserId(User);
+            var lista = new List<UsuarioAdminItem>();
+
+            foreach (var u in usuarios)
+            {
+                var roles = await _userManager.GetRolesAsync(u);
+                var rolPrincipal = roles.Contains("Admin")
+                    ? "Admin"
+                    : (roles.FirstOrDefault() ?? "Cliente");
+
+                lista.Add(new UsuarioAdminItem
+                {
+                    Id = u.Id,
+                    NombreCompleto = string.IsNullOrWhiteSpace(u.NombreCompleto) ? (u.Email ?? u.UserName ?? "") : u.NombreCompleto,
+                    Email = u.Email ?? u.UserName ?? "",
+                    RolActual = rolPrincipal,
+                    EstaActivo = u.EstaActivo,
+                    FechaRegistro = u.FechaRegistro,
+                    EsUsuarioActual = u.Id == usuarioActualId
+                });
+            }
+
+            ViewBag.MensajeAdmin = TempData["MensajeAdmin"]?.ToString();
+            ViewBag.ErrorAdmin = TempData["ErrorAdmin"]?.ToString();
+            return View(lista);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CambiarRol(string id, string nuevoRol)
-        {
-            if (string.IsNullOrWhiteSpace(id) || (nuevoRol != "Administrador" && nuevoRol != "Cliente"))
-            {
-                TempData["ErrorAdmin"] = "Rol o usuario no válido.";
-                return RedirectToAction(nameof(Usuarios));
-            }
-
-            if (!await _roleManager.RoleExistsAsync(nuevoRol))
-            {
-                await _roleManager.CreateAsync(new IdentityRole(nuevoRol));
-            }
-
-            var user = await _userManager.FindByIdAsync(id);
-            if (user == null)
-            {
-                TempData["ErrorAdmin"] = "Usuario no encontrado.";
-                return RedirectToAction(nameof(Usuarios));
-            }
-
-            var rolesActuales = (await _userManager.GetRolesAsync(user)).ToList();
-
-            if (rolesActuales.Contains("Administrador") && nuevoRol != "Administrador")
-            {
-                var admins = await _userManager.GetUsersInRoleAsync("Administrador");
-                var adminsActivos = admins.Where(a => a.EstaActivo).ToList();
-                if (adminsActivos.Count <= 1 && adminsActivos.Any(a => a.Id == user.Id))
-                {
-                    TempData["ErrorAdmin"] = "No se puede quitar el rol al único Administrador activo del sistema.";
-                    return RedirectToAction(nameof(Usuarios));
-                }
-            }
-
-            if (rolesActuales.Count > 0)
-            {
-                await _userManager.RemoveFromRolesAsync(user, rolesActuales);
-            }
-
-            var resultado = await _userManager.AddToRoleAsync(user, nuevoRol);
-            TempData[resultado.Succeeded ? "MensajeAdmin" : "ErrorAdmin"] = resultado.Succeeded
-                ? $"Rol de {user.Email} cambiado a {nuevoRol} exitosamente."
-                : "No se pudo cambiar el rol del usuario.";
-
-            return RedirectToAction(nameof(Usuarios));
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AlternarEstado(string id)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -91,109 +75,78 @@ namespace AutenticacionSegura.Controllers
                 return RedirectToAction(nameof(Usuarios));
             }
 
+            var rolDestino = string.Equals(nuevoRol, "Admin", StringComparison.OrdinalIgnoreCase)
+                ? "Admin"
+                : "Cliente";
+
+            if (!await _roleManager.RoleExistsAsync(rolDestino))
+            {
+                await _roleManager.CreateAsync(new IdentityRole(rolDestino));
+            }
+
             var user = await _userManager.FindByIdAsync(id);
             if (user == null)
             {
-                TempData["ErrorAdmin"] = "Usuario no encontrado.";
+                TempData["ErrorAdmin"] = "No se encontró el usuario seleccionado.";
                 return RedirectToAction(nameof(Usuarios));
             }
 
-            var correoActual = User.Identity?.Name;
-            if (user.EstaActivo &&
-                !string.IsNullOrWhiteSpace(correoActual) &&
-                string.Equals(user.Email, correoActual, StringComparison.OrdinalIgnoreCase))
+            var rolesActuales = await _userManager.GetRolesAsync(user);
+            if (rolesActuales.Any())
             {
-                TempData["ErrorAdmin"] = "No puedes deshabilitar tu propia cuenta mientras tienes sesión iniciada.";
-                return RedirectToAction(nameof(Usuarios));
-            }
-
-            if (user.EstaActivo && await _userManager.IsInRoleAsync(user, "Administrador"))
-            {
-                var admins = await _userManager.GetUsersInRoleAsync("Administrador");
-                var adminsActivos = admins.Where(a => a.EstaActivo).ToList();
-                if (adminsActivos.Count <= 1 && adminsActivos.Any(a => a.Id == user.Id))
+                var removeResult = await _userManager.RemoveFromRolesAsync(user, rolesActuales);
+                if (!removeResult.Succeeded)
                 {
-                    TempData["ErrorAdmin"] = "No se puede deshabilitar al único Administrador activo del sistema.";
+                    TempData["ErrorAdmin"] = "No se pudieron quitar los roles anteriores del usuario.";
                     return RedirectToAction(nameof(Usuarios));
                 }
             }
 
-            user.EstaActivo = !user.EstaActivo;
-            var resultado = await _userManager.UpdateAsync(user);
+            var addResult = await _userManager.AddToRoleAsync(user, rolDestino);
+            if (!addResult.Succeeded)
+            {
+                TempData["ErrorAdmin"] = "No se pudo asignar el nuevo rol al usuario.";
+                return RedirectToAction(nameof(Usuarios));
+            }
 
-            TempData[resultado.Succeeded ? "MensajeAdmin" : "ErrorAdmin"] = resultado.Succeeded
-                ? (user.EstaActivo ? "Cuenta habilitada exitosamente." : "Cuenta deshabilitada exitosamente.")
-                : "No se pudo cambiar el estado de la cuenta.";
-
+            TempData["MensajeAdmin"] = $"El rol de {user.Email} se cambió a {rolDestino}.";
             return RedirectToAction(nameof(Usuarios));
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> EliminarUsuario(string id)
+        public async Task<IActionResult> Eliminar(string id)
         {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                TempData["ErrorAdmin"] = "Usuario no válido.";
+                return RedirectToAction(nameof(Usuarios));
+            }
+
+            var usuarioActualId = _userManager.GetUserId(User);
+            if (id == usuarioActualId)
+            {
+                TempData["ErrorAdmin"] = "No puedes eliminar tu propia cuenta mientras estás conectado.";
+                return RedirectToAction(nameof(Usuarios));
+            }
+
             var user = await _userManager.FindByIdAsync(id);
             if (user == null)
             {
-                TempData["ErrorAdmin"] = "Usuario no encontrado.";
+                TempData["ErrorAdmin"] = "El usuario ya no existe.";
                 return RedirectToAction(nameof(Usuarios));
             }
 
-            var correoActual = User.Identity?.Name;
-            if (!string.IsNullOrWhiteSpace(correoActual) &&
-                string.Equals(user.Email, correoActual, StringComparison.OrdinalIgnoreCase))
+            var correo = user.Email ?? user.UserName ?? id;
+            var deleteResult = await _userManager.DeleteAsync(user);
+            if (!deleteResult.Succeeded)
             {
-                TempData["ErrorAdmin"] = "No puedes eliminar tu propia cuenta mientras tienes sesión iniciada.";
+                TempData["ErrorAdmin"] = $"No se pudo eliminar a {correo}.";
                 return RedirectToAction(nameof(Usuarios));
             }
 
-            var resultado = await _userManager.DeleteAsync(user);
-            TempData[resultado.Succeeded ? "MensajeAdmin" : "ErrorAdmin"] = resultado.Succeeded
-                ? $"Usuario {user.Email} eliminado exitosamente."
-                : "No se pudo eliminar el usuario.";
-
+            TempData["MensajeAdmin"] = $"Usuario {correo} eliminado correctamente.";
             return RedirectToAction(nameof(Usuarios));
-        }
-
-        private async Task<List<UsuarioAdminViewModel>> ObtenerUsuariosAsync()
-        {
-            var lista = new List<UsuarioAdminViewModel>();
-
-            try
-            {
-                var usuarios = await _userManager.Users.ToListAsync();
-
-                foreach (var u in usuarios)
-                {
-                    if (u == null) continue;
-
-                    var roles = await _userManager.GetRolesAsync(u);
-                    var fechaRegistro = u.FechaRegistro == default
-                        ? DateTime.Now
-                        : u.FechaRegistro;
-
-                    lista.Add(new UsuarioAdminViewModel
-                    {
-                        Id = u.Id ?? "",
-                        NombreCompleto = string.IsNullOrWhiteSpace(u.NombreCompleto)
-                            ? (u.Email ?? "Usuario")
-                            : u.NombreCompleto,
-                        Email = u.Email ?? "",
-                        Rol = roles.FirstOrDefault() ?? "Cliente",
-                        EstaActivo = u.EstaActivo,
-                        FechaRegistro = fechaRegistro
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                TempData["ErrorAdmin"] = $"Error al consultar usuarios: {ex.Message}";
-            }
-
-            ViewBag.MensajeAdmin = TempData["MensajeAdmin"]?.ToString();
-            ViewBag.ErrorAdmin = TempData["ErrorAdmin"]?.ToString();
-
-            return lista;
         }
     }
 }
